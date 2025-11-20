@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top" />
+    <meta charset="UTF-8" />
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        margin: 0;
+        padding: 12px;
+        background: #020617;
+        color: #e5e7eb;
+      }
+      h1 {
+        font-size: 1.1rem;
+        margin: 0 0 4px;
+      }
+      .subtitle {
+        font-size: 0.8rem;
+        color: #9ca3af;
+        margin-bottom: 10px;
+      }
+      label {
+        font-size: 0.8rem;
+        display: block;
+        margin-bottom: 4px;
+      }
+      select,
+      textarea,
+      button {
+        font-family: inherit;
+        font-size: 0.85rem;
+      }
+      select {
+        width: 100%;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        margin-bottom: 8px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 60px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        resize: vertical;
+        margin-bottom: 8px;
+      }
+      button {
+        width: 100%;
+        padding: 8px;
+        border-radius: 6px;
+        border: none;
+        background: #3b82f6;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .status {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        margin: 6px 0;
+        min-height: 1em;
+      }
+      .status.error {
+        color: #f97373;
+      }
+      .output {
+        margin-top: 8px;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid #1f2937;
+        background: #020617;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>AI Data Analyst</h1>
+    <div class="subtitle">
+      Select a range in the sheet, then choose an analysis type and click
+      <strong>Analyze</strong>.
+    </div>
+
+    <label for="action">Analysis Type</label>
+    <select id="action">
+      <option value="explain">Explain this data</option>
+      <option value="trends">Find trends & patterns</option>
+      <option value="anomalies">Detect anomalies</option>
+      <option value="pivots">Suggest pivot summaries</option>
+      <option value="formulas">Suggest formulas</option>
+      <option value="charts">Suggest charts</option>
+    </select>
+
+    <label for="extra">Extra instructions (optional)</label>
+    <textarea
+      id="extra"
+      placeholder="E.g. Focus on revenue, keep it simple, assume management audience..."
+    ></textarea>
+
+    <button id="runBtn" onclick="runAnalysis()">Analyze Selected Range</button>
+
+    <div id="status" class="status"></div>
+
+    <div id="output" class="output"></div>
+
+    <script>
+      const statusEl = document.getElementById('status');
+      const outputEl = document.getElementById('output');
+      const actionEl = document.getElementById('action');
+      const extraEl = document.getElementById('extra');
+      const runBtn = document.getElementById('runBtn');
+
+      function setLoading(isLoading, msg) {
+        runBtn.disabled = isLoading;
+        runBtn.textContent = isLoading ? 'Analyzing…' : 'Analyze Selected Range';
+        statusEl.textContent = msg || '';
+        statusEl.classList.remove('error');
+      }
+
+      function showError(msg) {
+        statusEl.textContent = msg;
+        statusEl.classList.add('error');
+      }
+
+      function runAnalysis() {
+        const action = actionEl.value;
+        const extra = extraEl.value;
+
+        setLoading(true, 'Sending data to Gemini…');
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setLoading(false, 'Analysis complete.');
+            outputEl.textContent = res.analysisText || '(No analysis returned.)';
+          })
+          .withFailureHandler(function (err) {
+            setLoading(false, '');
+            showError(err.message || String(err));
+          })
+          .analyzeSelectedRange(action, extra);
+      }
+    </script>
+  </body>
+</html>
